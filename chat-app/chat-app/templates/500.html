@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}500 - Server Error{% endblock %}
+
+{% block content %}
+<div class="error-container">
+    <div class="error-content">
+        <h1 class="error-code">500</h1>
+        <h2>Server Error</h2>
+        <p>Something went wrong on our end. Please try again later.</p>
+        <a href="/" class="btn btn-primary">
+            <i class="fas fa-home"></i> Go Home
+        </a>
+    </div>
+</div>
+
+<style>
+.error-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: var(--bg-tertiary);
+    text-align: center;
+}
+
+.error-content {
+    padding: 40px;
+}
+
+.error-code {
+    font-size: 120px;
+    font-weight: bold;
+    color: var(--danger-color);
+    margin-bottom: 20px;
+}
+</style>
+{% endblock %}

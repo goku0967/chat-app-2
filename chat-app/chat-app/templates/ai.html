@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}AI Assistant - Chat App{% endblock %}
+
+{% block content %}
+<div class="ai-container">
+    <div class="ai-sidebar">
+        <button onclick="location.href='/'" class="back-btn">
+            <i class="fas fa-arrow-left"></i> Back to Chats
+        </button>
+        
+        <div class="ai-info">
+            <div class="ai-avatar">
+                <i class="fas fa-robot"></i>
+            </div>
+            <h2>AI Assistant</h2>
+            <p>Powered by Google Gemini</p>
+        </div>
+        
+        <div class="ai-features">
+            <h3>Features</h3>
+            <ul>
+                <li><i class="fas fa-comment-dots"></i> Natural Conversations</li>
+                <li><i class="fas fa-language"></i> Translation</li>
+                <li><i class="fas fa-compress"></i> Summarization</li>
+                <li><i class="fas fa-lightbulb"></i> Smart Suggestions</li>
+            </ul>
+        </div>
+        
+        <button onclick="clearAIHistory()" class="btn btn-danger btn-block">
+            <i class="fas fa-trash"></i> Clear History
+        </button>
+    </div>
+    
+    <div class="ai-main">
+        <div class="ai-header">
+            <h2>
+                <i class="fas fa-robot"></i> AI Assistant
+            </h2>
+            <span class="ai-status online">
+                <i class="fas fa-circle"></i> Active
+            </span>
+        </div>
+        
+        <div class="ai-messages" id="ai-messages">
+            <div class="ai-welcome">
+                <i class="fas fa-robot fa-3x"></i>
+                <h3>Hello! I'm your AI Assistant</h3>
+                <p>Ask me anything, and I'll do my best to help you!</p>
+                
+                <div class="ai-suggestions">
+                    <button onclick="sendAIPrompt('Tell me a joke')">
+                        <i class="fas fa-laugh"></i> Tell me a joke
+                    </button>
+                    <button onclick="sendAIPrompt('Help me write a professional email')">
+                        <i class="fas fa-envelope"></i> Help with email
+                    </button>
+                    <button onclick="sendAIPrompt('Explain quantum physics simply')">
+                        <i class="fas fa-atom"></i> Explain science
+                    </button>
+                    <button onclick="sendAIPrompt('Give me study tips')">
+                        <i class="fas fa-graduation-cap"></i> Study tips
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="ai-input-container">
+            <div class="ai-tools">
+                <button onclick="showTranslator()" title="Translate">
+                    <i class="fas fa-language"></i>
+                </button>
+                <button onclick="showSummarizer()" title="Summarize">
+                    <i class="fas fa-compress"></i>
+                </button>
+            </div>
+            
+            <div class="ai-input">
+                <textarea id="ai-message-input" placeholder="Ask me anything..." 
+                          rows="1" onkeypress="handleAIKeyPress(event)"></textarea>
+                <button class="btn btn-primary" onclick="sendAIMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let aiMessages = [];
+
+function sendAIPrompt(prompt) {
+    document.getElementById('ai-message-input').value = prompt;
+    sendAIMessage();
+}
+
+function sendAIMessage() {
+    const input = document.getElementById('ai-message-input');
+    const message = input.value.trim();
+    
+    if (!message) return;
+    
+    // Add user message
+    addAIMessage(message, 'user');
+    input.value = '';
+    
+    // Show typing indicator
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'ai-message ai-message-bot typing';
+    typingDiv.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+    document.getElementById('ai-messages').appendChild(typingDiv);
+    
+    // Send to API
+    fetch('/ai/chat', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ message: message })
+    })
+    .then(res => res.json())
+    .then(data => {
+        typingDiv.remove();
+        addAIMessage(data.response, 'bot');
+    })
+    .catch(err => {
+        typingDiv.remove();
+        addAIMessage('Sorry, I encountered an error. Please try again.', 'bot');
+        console.error(err);
+    });
+}
+
+function addAIMessage(text, sender) {
+    const messagesContainer = document.getElementById('ai-messages');
+    const welcome = messagesContainer.querySelector('.ai-welcome');
+    if (welcome) welcome.remove();
+    
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `ai-message ai-message-${sender}`;
+    
+    const content = document.createElement('div');
+    content.className = 'ai-message-content';
+    content.textContent = text;
+    
+    messageDiv.appendChild(content);
+    messagesContainer.appendChild(messageDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function handleAIKeyPress(event) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendAIMessage();
+    }
+}
+
+function clearAIHistory() {
+    if (confirm('Clear conversation history?')) {
+        fetch('/ai/clear_history', { method: 'POST' })
+        .then(() => {
+            document.getElementById('ai-messages').innerHTML = `
+                <div class="ai-welcome">
+                    <i class="fas fa-robot fa-3x"></i>
+                    <h3>History Cleared!</h3>
+                    <p>Start a new conversation.</p>
+                </div>
+            `;
+        });
+    }
+}
+
+function showTranslator() {
+    const text = prompt('Enter text to translate:');
+    const language = prompt('Target language (e.g., Spanish, French):');
+    if (text && language) {
+        addAIMessage(`Translate to ${language}: ${text}`, 'user');
+        
+        fetch('/ai/translate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: text, language: language })
+        })
+        .then(res => res.json())
+        .then(data => addAIMessage(data.translation, 'bot'))
+        .catch(err => console.error(err));
+    }
+}
+
+function showSummarizer() {
+    alert('Summarizer feature - integrate with your chat history!');
+}
+</script>
+{% endblock %}
